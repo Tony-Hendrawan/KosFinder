@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import FirstLoadingPage from './components/FirstLoadingPage';
 import OnboardingPage from './components/OnboardingPage';
 import LoginPage from './components/LoginPage';
@@ -38,6 +38,7 @@ import {
   clearAuthSession,
   getAuthToken,
   kosApi,
+  setAuthSession,
 } from './api/client';
 import './styles/screens.css';
 import './styles/app-screens.css';
@@ -57,6 +58,24 @@ export default function App() {
   const [savedOwnerKos, setSavedOwnerKos] = useState(OWNER_KOS_LIST[0]);
 
   const shellRef = useRef(null);
+
+  useEffect(() => {
+    const hash = window.location.hash;
+    if (hash && hash.includes('access_token=')) {
+      const params = new URLSearchParams(hash.slice(1));
+      const accessToken = params.get('access_token');
+      const type = params.get('type');
+      if (accessToken) {
+        setAuthSession({ access_token: accessToken }, null);
+        window.history.replaceState(null, '', window.location.pathname);
+        if (type === 'recovery') {
+          setActiveScreen('reset-password');
+        } else {
+          setActiveScreen('register-verify-success');
+        }
+      }
+    }
+  }, []);
 
   const navigateTo = (screen) => {
     setActiveScreen(screen);
