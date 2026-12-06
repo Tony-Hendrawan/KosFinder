@@ -2,6 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
 
+//a
 import authRoutes from './routes/auth.js';
 import kosRoutes from './routes/kos.js';
 import favoritesRoutes from './routes/favorites.js';
@@ -42,7 +43,7 @@ app.get('/api/health', (_req, res) => {
     service: 'kosfinder-backend',
     supabaseConfigured: Boolean(
       process.env.SUPABASE_URL &&
-        (process.env.SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_ANON_KEY)
+      (process.env.SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_ANON_KEY)
     ),
   });
 });
