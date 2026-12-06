@@ -1,4 +1,15 @@
-const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+function normalizeApiBase(raw) {
+  let url = (raw || 'http://localhost:5000/api').trim().replace(/\/+$/, '');
+  if (!/^https?:\/\//i.test(url)) {
+    url = `https://${url}`;
+  }
+  if (!url.endsWith('/api')) {
+    url = `${url}/api`;
+  }
+  return url;
+}
+
+const API_BASE = normalizeApiBase(import.meta.env.VITE_API_URL);
 
 const TOKEN_KEY = 'kosfinder_access_token';
 const USER_KEY = 'kosfinder_user';
