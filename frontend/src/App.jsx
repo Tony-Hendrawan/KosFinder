@@ -1,0 +1,416 @@
+import React, { useRef, useState } from 'react';
+import FirstLoadingPage from './components/FirstLoadingPage';
+import OnboardingPage from './components/OnboardingPage';
+import LoginPage from './components/LoginPage';
+import RegisterPage from './components/RegisterPage';
+import GoogleLoginPage from './components/GoogleLoginPage';
+import ForgotPasswordPage from './components/ForgotPasswordPage';
+import VerifyCodePage from './components/VerifyCodePage';
+import VerifySuccessPage from './components/VerifySuccessPage';
+import ResetPasswordPage from './components/ResetPasswordPage';
+import PickUserPage from './components/PickUserPage';
+
+import SeekerHomePage from './components/seeker/SeekerHomePage';
+import { SearchPage, FilterPage } from './components/seeker/SearchAndFilterPages';
+import { CompareKosPage, FavoritePage } from './components/seeker/CompareAndFavoritePages';
+import {
+  SeekerMessagesPage,
+  ChatRoomPage,
+  SeekerProfilePage,
+  NotificationsPage,
+  ActivityPage,
+} from './components/seeker/MessagesAndProfilePages';
+import { DetailKosPage, BookingFlowPage } from './components/seeker/DetailAndBookingPages';
+
+import {
+  OwnerHomePage,
+  OwnerKosListPage,
+  OwnerKosFormPage,
+  OwnerKosSavedPage,
+  OwnerBookingRequestsPage,
+  OwnerMessagesPage,
+  OwnerProfilePage,
+} from './components/owner/OwnerPages';
+
+import { KOS_LIST, OWNER_KOS_LIST } from './data/mockKos';
+import {
+  authApi,
+  clearAuthSession,
+  getAuthToken,
+  kosApi,
+} from './api/client';
+import './styles/screens.css';
+import './styles/app-screens.css';
+
+export default function App() {
+  const [activeScreen, setActiveScreen] = useState('loading');
+  const [kosList, setKosList] = useState(KOS_LIST);
+  const [selectedKos, setSelectedKos] = useState(KOS_LIST[2]);
+  const [activeChat, setActiveChat] = useState({
+    name: 'Ibu Ratna',
+    kosName: 'Kos Melati Putri',
+    returnScreen: 'seeker-messages',
+  });
+
+  const [ownerKosList, setOwnerKosList] = useState(OWNER_KOS_LIST);
+  const [editingOwnerKos, setEditingOwnerKos] = useState(null);
+  const [savedOwnerKos, setSavedOwnerKos] = useState(OWNER_KOS_LIST[0]);
+
+  const shellRef = useRef(null);
+
+  const navigateTo = (screen) => {
+    setActiveScreen(screen);
+    if (shellRef.current) {
+      shellRef.current.scrollTo({ top: 0, behavior: 'instant' });
+    }
+  };
+
+  const handleOnboardingNext = (currentStep) => {
+    if (currentStep === 0) navigateTo('entrance-2');
+    else if (currentStep === 1) navigateTo('entrance-3');
+    else navigateTo('login');
+  };
+
+  const toggleFavorite = (id) => {
+    setKosList((prev) =>
+      prev.map((k) => (k.id === id ? { ...k, isFavorite: !k.isFavorite } : k))
+    );
+    if (selectedKos?.id === id) {
+      setSelectedKos((prev) => ({ ...prev, isFavorite: !prev.isFavorite }));
+    }
+  };
+
+  const openKosDetail = (kos) => {
+    setSelectedKos(kos);
+    navigateTo('seeker-detail');
+  };
+
+  const handleSelectRole = async (role, targetScreen) => {
+    if (getAuthToken()) {
+      try {
+        await authApi.setRole(role);
+      } catch {
+        // Ignore if session expired in demo mode
+      }
+    }
+    navigateTo(targetScreen);
+  };
+
+  const handleLogout = () => {
+    clearAuthSession();
+    navigateTo('login');
+  };
+
+  const handleSaveOwnerKos = async (saved) => {
+    let persisted = saved;
+    if (getAuthToken()) {
+      try {
+        const numericPrice =
+          Number(String(saved.priceValue || '').replace(/\D/g, '')) || 1500000;
+        const payload = {
+          name: saved.name,
+          address: saved.address,
+          price: numericPrice,
+          type: saved.type || 'Putri',
+          facilities: saved.facilities || ['WiFi', 'AC', 'KM Dalam'],
+          description: saved.description || '',
+          status: saved.status || 'Tersedia',
+        };
+        const isExistingUuid = /^[0-9a-f-]{36}$/i.test(String(saved.id));
+        const res = isExistingUuid
+          ? await kosApi.update(saved.id, payload)
+          : await kosApi.create(payload);
+        if (res?.data?.id) {
+          persisted = { ...saved, id: res.data.id };
+        }
+      } catch {
+        // Keep local UI update if unauthenticated or offline
+      }
+    }
+
+    setOwnerKosList((prev) => {
+      const exists = prev.some((item) => item.id === persisted.id);
+      if (exists) {
+        return prev.map((item) => (item.id === persisted.id ? persisted : item));
+      }
+      return [persisted, ...prev];
+    });
+    setSavedOwnerKos(persisted);
+    navigateTo('owner-kos-saved');
+  };
+
+  return (
+    <div className="app-viewport-wrapper">
+      <main ref={shellRef} className="vertical-web-shell">
+        {activeScreen === 'loading' && (
+          <FirstLoadingPage onNext={() => navigateTo('entrance-1')} />
+        )}
+        {activeScreen === 'entrance-1' && (
+          <OnboardingPage
+            step={0}
+            onNext={() => handleOnboardingNext(0)}
+            onSkip={() => navigateTo('login')}
+          />
+        )}
+        {activeScreen === 'entrance-2' && (
+          <OnboardingPage
+            step={1}
+            onNext={() => handleOnboardingNext(1)}
+            onSkip={() => navigateTo('login')}
+          />
+        )}
+        {activeScreen === 'entrance-3' && (
+          <OnboardingPage
+            step={2}
+            onNext={() => handleOnboardingNext(2)}
+            onSkip={() => navigateTo('login')}
+          />
+        )}
+        {activeScreen === 'login' && (
+          <LoginPage
+            onGoToRegister={() => navigateTo('register')}
+            onGoToGoogleLogin={() => navigateTo('google-login')}
+            onGoToForgotPassword={() => navigateTo('forgot-password')}
+            onLoginSuccess={() => navigateTo('pick-user')}
+          />
+        )}
+        {activeScreen === 'register' && (
+          <RegisterPage
+            onGoToLogin={() => navigateTo('login')}
+            onRegisterSuccess={() => navigateTo('register-verify-code')}
+          />
+        )}
+        {activeScreen === 'register-verify-code' && (
+          <VerifyCodePage
+            onBack={() => navigateTo('register')}
+            onVerified={() => navigateTo('register-verify-success')}
+          />
+        )}
+        {activeScreen === 'register-verify-success' && (
+          <VerifySuccessPage
+            description="Identitas akun berhasil dikonfirmasi. Silakan lanjut ke Halaman Berikutnya."
+            footerNote={null}
+            onNext={() => navigateTo('pick-user')}
+          />
+        )}
+        {activeScreen === 'google-login' && (
+          <GoogleLoginPage
+            onBackToLogin={() => navigateTo('login')}
+            onContinue={() => navigateTo('pick-user')}
+          />
+        )}
+        {activeScreen === 'forgot-password' && (
+          <ForgotPasswordPage
+            onBackToLogin={() => navigateTo('login')}
+            onSendCode={() => navigateTo('verify-code')}
+          />
+        )}
+        {activeScreen === 'verify-code' && (
+          <VerifyCodePage
+            onBack={() => navigateTo('forgot-password')}
+            onVerified={() => navigateTo('verify-success')}
+          />
+        )}
+        {activeScreen === 'verify-success' && (
+          <VerifySuccessPage
+            description="Identitas akun berhasil dikonfirmasi. Silakan lanjut untuk membuat kata sandi baru."
+            footerNote="Langkah berikutnya, buat kata sandi baru yang aman."
+            onNext={() => navigateTo('reset-password')}
+          />
+        )}
+        {activeScreen === 'reset-password' && (
+          <ResetPasswordPage
+            onBack={() => navigateTo('verify-code')}
+            onComplete={() => navigateTo('pick-user')}
+          />
+        )}
+        {activeScreen === 'pick-user' && (
+          <PickUserPage
+            onBack={() => navigateTo('login')}
+            onSelectPencari={() => handleSelectRole('pencari', 'seeker-home')}
+            onSelectPemilik={() => handleSelectRole('pemilik', 'owner-home')}
+          />
+        )}
+
+        {/* ==================== PENCARI KOS ==================== */}
+        {activeScreen === 'seeker-home' && (
+          <SeekerHomePage
+            kosList={kosList}
+            onToggleFavorite={toggleFavorite}
+            onOpenDetail={openKosDetail}
+            onOpenSearch={() => navigateTo('seeker-search')}
+            onOpenNotifications={() => navigateTo('seeker-notifications')}
+            onNavigate={navigateTo}
+          />
+        )}
+        {activeScreen === 'seeker-search' && (
+          <SearchPage
+            kosList={kosList}
+            onBack={() => navigateTo('seeker-home')}
+            onOpenFilter={() => navigateTo('seeker-filter')}
+            onOpenNotifications={() => navigateTo('seeker-notifications')}
+            onToggleFavorite={toggleFavorite}
+            onOpenDetail={openKosDetail}
+            onNavigate={navigateTo}
+          />
+        )}
+        {activeScreen === 'seeker-filter' && (
+          <FilterPage
+            onBack={() => navigateTo('seeker-search')}
+            onApply={() => navigateTo('seeker-search')}
+          />
+        )}
+        {activeScreen === 'seeker-compare' && (
+          <CompareKosPage
+            kosList={kosList}
+            onBack={() => navigateTo('seeker-home')}
+            onOpenDetail={openKosDetail}
+            onNavigate={navigateTo}
+          />
+        )}
+        {activeScreen === 'seeker-favorite' && (
+          <FavoritePage
+            kosList={kosList}
+            onBack={() => navigateTo('seeker-home')}
+            onToggleFavorite={toggleFavorite}
+            onOpenDetail={openKosDetail}
+            onNavigate={navigateTo}
+          />
+        )}
+        {activeScreen === 'seeker-messages' && (
+          <SeekerMessagesPage
+            onOpenChat={(conv) => {
+              setActiveChat({
+                name: conv.name,
+                kosName: conv.kosName,
+                returnScreen: 'seeker-messages',
+              });
+              navigateTo('chat-room');
+            }}
+            onNavigate={navigateTo}
+          />
+        )}
+        {activeScreen === 'chat-room' && (
+          <ChatRoomPage
+            partnerName={activeChat.name}
+            kosTitle={activeChat.kosName}
+            onBack={() => navigateTo(activeChat.returnScreen)}
+            onOpenDetail={() => openKosDetail(kosList[2])}
+          />
+        )}
+        {activeScreen === 'seeker-profile' && (
+          <SeekerProfilePage
+            favoriteCount={kosList.filter((k) => k.isFavorite).length}
+            onNavigate={navigateTo}
+            onOpenActivity={() => navigateTo('seeker-activity')}
+            onOpenNotifications={() => navigateTo('seeker-notifications')}
+            onLogout={handleLogout}
+          />
+        )}
+        {activeScreen === 'seeker-notifications' && (
+          <NotificationsPage onBack={() => navigateTo('seeker-home')} />
+        )}
+        {activeScreen === 'seeker-activity' && (
+          <ActivityPage onBack={() => navigateTo('seeker-profile')} />
+        )}
+        {activeScreen === 'seeker-detail' && (
+          <DetailKosPage
+            kos={selectedKos}
+            onBack={() => navigateTo('seeker-home')}
+            onToggleFavorite={toggleFavorite}
+            onChat={() => {
+              setActiveChat({
+                name: 'Ibu Ratna',
+                kosName: selectedKos.name,
+                returnScreen: 'seeker-detail',
+              });
+              navigateTo('chat-room');
+            }}
+            onStartBooking={() => navigateTo('seeker-booking')}
+          />
+        )}
+        {activeScreen === 'seeker-booking' && (
+          <BookingFlowPage
+            kos={selectedKos}
+            onBack={() => navigateTo('seeker-detail')}
+            onChatOwner={() => {
+              setActiveChat({
+                name: 'Ibu Ratna',
+                kosName: selectedKos.name,
+                returnScreen: 'seeker-home',
+              });
+              navigateTo('chat-room');
+            }}
+            onViewHistory={() => navigateTo('seeker-activity')}
+            onBackHome={() => navigateTo('seeker-home')}
+          />
+        )}
+
+        {/* ==================== PEMILIK KOS ==================== */}
+        {activeScreen === 'owner-home' && (
+          <OwnerHomePage
+            ownerKosList={ownerKosList}
+            onNavigate={navigateTo}
+            onOpenBookings={() => navigateTo('owner-bookings')}
+            onOpenRolePicker={() => navigateTo('pick-user')}
+          />
+        )}
+        {activeScreen === 'owner-kos' && (
+          <OwnerKosListPage
+            ownerKosList={ownerKosList}
+            onBack={() => navigateTo('owner-home')}
+            onAddKos={() => {
+              setEditingOwnerKos(null);
+              navigateTo('owner-kos-form');
+            }}
+            onEditKos={(kos) => {
+              setEditingOwnerKos(kos);
+              navigateTo('owner-kos-form');
+            }}
+            onNavigate={navigateTo}
+          />
+        )}
+        {activeScreen === 'owner-kos-form' && (
+          <OwnerKosFormPage
+            kos={editingOwnerKos}
+            isNew={!editingOwnerKos}
+            onBack={() => navigateTo('owner-kos')}
+            onSave={handleSaveOwnerKos}
+          />
+        )}
+        {activeScreen === 'owner-kos-saved' && (
+          <OwnerKosSavedPage
+            kos={savedOwnerKos}
+            onViewList={() => navigateTo('owner-kos')}
+            onBackHome={() => navigateTo('owner-home')}
+          />
+        )}
+        {activeScreen === 'owner-bookings' && (
+          <OwnerBookingRequestsPage onBack={() => navigateTo('owner-home')} />
+        )}
+        {activeScreen === 'owner-messages' && (
+          <OwnerMessagesPage
+            onBack={() => navigateTo('owner-home')}
+            onOpenChat={(conv) => {
+              setActiveChat({
+                name: conv.name,
+                kosName: conv.kosName,
+                returnScreen: 'owner-messages',
+              });
+              navigateTo('chat-room');
+            }}
+            onNavigate={navigateTo}
+          />
+        )}
+        {activeScreen === 'owner-profile' && (
+          <OwnerProfilePage
+            propertyCount={ownerKosList.length}
+            onBack={() => navigateTo('owner-home')}
+            onNavigate={navigateTo}
+            onLogout={handleLogout}
+          />
+        )}
+      </main>
+    </div>
+  );
+}
