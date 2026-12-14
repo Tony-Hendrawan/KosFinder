@@ -1407,10 +1407,8 @@
   transition: background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
 }
 
-.pick-role-card:hover {
-  border-color: #b8d0ee;
-}
-
+.pick-role-card:hover,
+.pick-role-card:focus-visible,
 .pick-role-card.selected {
   background: #eaf1fb;
   border-color: #2f6eb5;
@@ -1422,15 +1420,19 @@
   height: 48px;
   border-radius: 9999px;
   background: #eaf1fb;
+  color: #2f6eb5;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  transition: background-color 0.16s ease;
+  transition: background-color 0.16s ease, color 0.16s ease;
 }
 
-.pick-role-icon.selected {
+.pick-role-card:hover .pick-role-icon,
+.pick-role-card:focus-visible .pick-role-icon,
+.pick-role-card.selected .pick-role-icon {
   background: #2f6eb5;
+  color: #ffffff;
 }
 
 .pick-role-body {
@@ -1459,4 +1461,12 @@
 
 .pick-role-chevron {
   flex-shrink: 0;
+  color: #727782;
+  transition: color 0.16s ease;
+}
+
+.pick-role-card:hover .pick-role-chevron,
+.pick-role-card:focus-visible .pick-role-chevron,
+.pick-role-card.selected .pick-role-chevron {
+  color: #2f6eb5;
 }

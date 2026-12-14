@@ -51,15 +51,15 @@ export default function PickUserPage({ onBack, onSelectPencari, onSelectPemilik 
         <div className="pick-roles-list">
           <button
             type="button"
-            className="pick-role-card selected"
+            className="pick-role-card"
             onClick={onSelectPencari}
           >
-            <div className="pick-role-icon selected" aria-hidden="true">
+            <div className="pick-role-icon" aria-hidden="true">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-                <circle cx="11" cy="11" r="6.5" stroke="#FFFFFF" strokeWidth="2.1" />
+                <circle cx="11" cy="11" r="6.5" stroke="currentColor" strokeWidth="2.1" />
                 <path
                   d="M16 16L20 20"
-                  stroke="#FFFFFF"
+                  stroke="currentColor"
                   strokeWidth="2.1"
                   strokeLinecap="round"
                 />
@@ -81,7 +81,7 @@ export default function PickUserPage({ onBack, onSelectPencari, onSelectPemilik 
             >
               <path
                 d="M9 6L15 12L9 18"
-                stroke="#2F6EB5"
+                stroke="currentColor"
                 strokeWidth="2"
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -98,14 +98,14 @@ export default function PickUserPage({ onBack, onSelectPencari, onSelectPemilik 
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
                 <path
                   d="M3 10.5L12 3L21 10.5V20C21 20.55 20.55 21 20 21H4C3.45 21 3 20.55 3 20V10.5Z"
-                  stroke="#2F6EB5"
+                  stroke="currentColor"
                   strokeWidth="2"
                   strokeLinecap="round"
                   strokeLinejoin="round"
                 />
                 <path
                   d="M9 21V13H15V21"
-                  stroke="#2F6EB5"
+                  stroke="currentColor"
                   strokeWidth="2"
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -128,7 +128,7 @@ export default function PickUserPage({ onBack, onSelectPencari, onSelectPemilik 
             >
               <path
                 d="M9 6L15 12L9 18"
-                stroke="#727782"
+                stroke="currentColor"
                 strokeWidth="2"
                 strokeLinecap="round"
                 strokeLinejoin="round"

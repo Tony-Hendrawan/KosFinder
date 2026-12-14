@@ -8,11 +8,10 @@
   background: #f8f9ff;
   display: flex;
   flex-direction: column;
-  padding-bottom: 106px;
 }
 
 .app-page.no-nav {
-  padding-bottom: 32px;
+  padding-bottom: 0;
 }
 
 /* Top Bars */
@@ -82,7 +81,8 @@
 }
 
 .app-body {
-  padding: 20px 22px 0;
+  flex: 1;
+  padding: 20px 22px 24px;
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -317,9 +317,9 @@
 /* Floating Bottom Navigation */
 .floating-bottom-nav-wrap {
   position: sticky;
-  bottom: 14px;
+  bottom: 0;
   z-index: 30;
-  padding: 0 18px;
+  padding: 10px 18px 16px;
   margin-top: auto;
   pointer-events: none;
 }
@@ -742,4 +742,269 @@
   border-radius: 9999px;
   object-fit: cover;
   flex-shrink: 0;
+}
+
+/* Owner Available Rooms Page */
+.avail-card {
+  background: #ffffff;
+  border: 1px solid #e1e2e9;
+  border-radius: 22px;
+  padding: 18px 18px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.04);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.avail-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.avail-card-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: #191c20;
+  margin-bottom: 3px;
+}
+
+.avail-card-sub {
+  font-size: 12.5px;
+  color: #727782;
+}
+
+.avail-badge {
+  background: #e6f7ee;
+  color: #1c8554;
+  padding: 5px 14px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.avail-badge.full {
+  background: #fdecec;
+  color: #b42318;
+}
+
+.avail-divider {
+  height: 1px;
+  background: #eef0f6;
+}
+
+.avail-rooms-grid {
+  display: grid;
+  gap: 8px;
+}
+
+.avail-rooms-grid.cols-2 {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.avail-rooms-grid.cols-3 {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.avail-room-pill {
+  background: #f3f6fc;
+  border: 1px solid #e4e9f2;
+  border-radius: 999px;
+  padding: 8px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #191c20;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.avail-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+.avail-price {
+  font-size: 15.5px;
+  font-weight: 700;
+  color: #191c20;
+}
+
+.avail-manage-btn {
+  padding: 10px 24px;
+  border-radius: 999px;
+  background: #2f6eb5;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  transition: background-color 0.15s ease;
+}
+
+.avail-manage-btn:hover {
+  background: #255a96;
+}
+
+.avail-empty-text {
+  font-size: 13px;
+  font-weight: 600;
+  color: #b42318;
+}
+
+/* Owner Room Availability Page */
+.avail-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 2px;
+}
+
+.avail-toggle-label {
+  font-size: 14px;
+  font-weight: 700;
+  color: #191c20;
+}
+
+.ios-switch {
+  width: 52px;
+  height: 30px;
+  border-radius: 999px;
+  background: #cbd5e1;
+  padding: 3px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  transition: background-color 0.18s ease;
+  flex-shrink: 0;
+}
+
+.ios-switch.on {
+  background: #2f6eb5;
+  justify-content: flex-end;
+}
+
+.ios-switch-thumb {
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: #ffffff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.16);
+}
+
+.room-stepper-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.room-stepper-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 9999px;
+  background: #f1f5fc;
+  color: #2f6eb5;
+  font-size: 20px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.15s ease;
+}
+
+.room-stepper-btn:hover {
+  background: #e1ecfa;
+}
+
+.room-stepper-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.room-stepper-value {
+  font-size: 44px;
+  font-weight: 700;
+  line-height: 48px;
+  color: #2f6eb5;
+}
+
+.room-stepper-unit {
+  font-size: 12.5px;
+  color: #727782;
+  margin-top: 4px;
+}
+
+.room-progress-track {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: #eef0f6;
+  overflow: hidden;
+  margin-top: 8px;
+}
+
+.room-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: #2f6eb5;
+  transition: width 0.2s ease;
+}
+
+/* Confirm Delete Modal */
+.confirm-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(25, 28, 32, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.confirm-modal-card {
+  width: 100%;
+  max-width: 360px;
+  background: #ffffff;
+  border-radius: 26px;
+  padding: 24px 22px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.2);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 12px;
+}
+
+.confirm-modal-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: #191c20;
+}
+
+.confirm-modal-desc {
+  font-size: 13px;
+  line-height: 20px;
+  color: #424751;
+  margin-bottom: 6px;
+}
+
+.confirm-delete-btn {
+  flex: 1.3;
+  height: 50px;
+  border-radius: 25px;
+  background: #dc2626;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.confirm-delete-btn:hover {
+  background: #b91c1c;
 }

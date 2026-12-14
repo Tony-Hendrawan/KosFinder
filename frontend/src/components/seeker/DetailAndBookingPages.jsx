@@ -31,7 +31,7 @@ export function DetailKosPage({
   const isAlreadySelected =
     isCompareMode && compareSelection.some((item) => item.id === kos.id);
   return (
-    <div className="app-page no-nav" style={{ paddingBottom: 92 }}>
+    <div className="app-page no-nav">
       <header className="top-app-bar">
         <div className="top-bar-left">
           <button
@@ -138,7 +138,7 @@ export function DetailKosPage({
           padding: '12px 22px',
           display: 'flex',
           gap: 12,
-          marginTop: 20,
+          marginTop: 'auto',
         }}
       >
         <button

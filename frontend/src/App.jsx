@@ -30,6 +30,9 @@ import {
   OwnerBookingRequestsPage,
   OwnerMessagesPage,
   OwnerProfilePage,
+  OwnerAvailableRoomsPage,
+  OwnerRoomAvailabilityPage,
+  OwnerNotificationsPage,
 } from './components/owner/OwnerPages';
 
 import { KOS_LIST, OWNER_KOS_LIST } from './data/mockKos';
@@ -155,6 +158,7 @@ export default function App() {
   };
 
   const handleSaveOwnerKos = async (saved) => {
+    const originalId = saved.id;
     let persisted = saved;
     if (getAuthToken()) {
       try {
@@ -169,9 +173,9 @@ export default function App() {
           description: saved.description || '',
           status: saved.status || 'Tersedia',
         };
-        const isExistingUuid = /^[0-9a-f-]{36}$/i.test(String(saved.id));
+        const isExistingUuid = /^[0-9a-f-]{36}$/i.test(String(originalId));
         const res = isExistingUuid
-          ? await kosApi.update(saved.id, payload)
+          ? await kosApi.update(originalId, payload)
           : await kosApi.create(payload);
         if (res?.data?.id) {
           persisted = { ...saved, id: res.data.id };
@@ -182,14 +186,26 @@ export default function App() {
     }
 
     setOwnerKosList((prev) => {
-      const exists = prev.some((item) => item.id === persisted.id);
+      const exists = prev.some((item) => item.id === originalId);
       if (exists) {
-        return prev.map((item) => (item.id === persisted.id ? persisted : item));
+        return prev.map((item) => (item.id === originalId ? persisted : item));
       }
       return [persisted, ...prev];
     });
     setSavedOwnerKos(persisted);
     navigateTo('owner-kos-saved');
+  };
+
+  const handleDeleteOwnerKos = async (kosId) => {
+    if (getAuthToken() && /^[0-9a-f-]{36}$/i.test(String(kosId))) {
+      try {
+        await kosApi.remove(kosId);
+      } catch {
+        // Keep local deletion if offline/demo
+      }
+    }
+    setOwnerKosList((prev) => prev.filter((item) => item.id !== kosId));
+    navigateTo('owner-kos');
   };
 
   return (
@@ -440,7 +456,43 @@ export default function App() {
             ownerKosList={ownerKosList}
             onNavigate={navigateTo}
             onOpenBookings={() => navigateTo('owner-bookings')}
-            onOpenRolePicker={() => navigateTo('pick-user')}
+            onOpenAvailableRooms={() => navigateTo('owner-available-rooms')}
+            onOpenNotifications={() => navigateTo('owner-notifications')}
+          />
+        )}
+        {activeScreen === 'owner-notifications' && (
+          <OwnerNotificationsPage onBack={() => navigateTo('owner-home')} />
+        )}
+        {activeScreen === 'owner-available-rooms' && (
+          <OwnerAvailableRoomsPage
+            ownerKosList={ownerKosList}
+            onBack={() => navigateTo('owner-home')}
+            onManageKos={(kos) => {
+              setEditingOwnerKos(kos);
+              navigateTo('owner-room-availability');
+            }}
+          />
+        )}
+        {activeScreen === 'owner-room-availability' && (
+          <OwnerRoomAvailabilityPage
+            kos={editingOwnerKos}
+            onBack={() => navigateTo('owner-available-rooms')}
+            onUpdateAvailability={async (updatedKos) => {
+              if (getAuthToken() && /^[0-9a-f-]{36}$/i.test(String(updatedKos.id))) {
+                try {
+                  await kosApi.update(updatedKos.id, {
+                    available_rooms: updatedKos.availableRooms,
+                    status: updatedKos.status,
+                  });
+                } catch {
+                  // Keep local update if offline/demo
+                }
+              }
+              setOwnerKosList((prev) =>
+                prev.map((item) => (item.id === updatedKos.id ? updatedKos : item))
+              );
+              navigateTo('owner-available-rooms');
+            }}
           />
         )}
         {activeScreen === 'owner-kos' && (
@@ -464,6 +516,7 @@ export default function App() {
             isNew={!editingOwnerKos}
             onBack={() => navigateTo('owner-kos')}
             onSave={handleSaveOwnerKos}
+            onDelete={handleDeleteOwnerKos}
           />
         )}
         {activeScreen === 'owner-kos-saved' && (

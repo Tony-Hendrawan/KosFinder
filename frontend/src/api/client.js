@@ -81,6 +81,7 @@ export const kosApi = {
     apiRequest('/kos', { method: 'POST', body: JSON.stringify(body) }),
   update: (id, body) =>
     apiRequest(`/kos/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
+  remove: (id) => apiRequest(`/kos/${id}`, { method: 'DELETE' }),
 };
 
 export const favoritesApi = {

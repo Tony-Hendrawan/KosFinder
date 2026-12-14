@@ -5,7 +5,8 @@ export function OwnerHomePage({
   ownerKosList,
   onNavigate,
   onOpenBookings,
-  onOpenRolePicker,
+  onOpenAvailableRooms,
+  onOpenNotifications,
 }) {
   return (
     <div className="app-page">
@@ -20,11 +21,18 @@ export function OwnerHomePage({
         <button
           type="button"
           className="icon-circle-btn"
-          onClick={onOpenRolePicker}
-          aria-label="Ganti peran"
-          title="Ganti peran"
+          onClick={onOpenNotifications}
+          aria-label="Notifikasi"
         >
-          ↗
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <path
+              d="M15 17H20L18.6 15.6C18.2 15.2 18 14.7 18 14.2V11C18 7.9 15.8 5.3 13 4.7V4C13 3.4 12.6 3 12 3C11.4 3 11 3.4 11 4V4.7C8.2 5.3 6 7.9 6 11V14.2C6 14.7 5.8 15.2 5.4 15.6L4 17H9M15 17V18C15 19.7 13.7 21 12 21C10.3 21 9 19.7 9 18V17M15 17H9"
+              stroke="#2F6EB5"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
         </button>
       </header>
 
@@ -49,10 +57,15 @@ export function OwnerHomePage({
             <div className="owner-stat-num">{ownerKosList.length}</div>
             <div className="owner-stat-label">Properti aktif</div>
           </button>
-          <div className="owner-stat-card">
+          <button
+            type="button"
+            className="owner-stat-card"
+            style={{ textAlign: 'left' }}
+            onClick={onOpenAvailableRooms}
+          >
             <div className="owner-stat-num">12</div>
             <div className="owner-stat-label">Kamar tersedia</div>
-          </div>
+          </button>
           <button
             type="button"
             className="owner-stat-card"
@@ -199,23 +212,14 @@ export function OwnerKosListPage({
             <div className="top-bar-subtitle">Daftar properti milik Anda</div>
           </div>
         </div>
-        <div style={{ display: 'flex', gap: 8 }}>
-          <button
-            type="button"
-            className="filter-pill-btn"
-            onClick={() => onEditKos(ownerKosList[0])}
-          >
-            edit
-          </button>
-          <button
-            type="button"
-            className="icon-circle-btn"
-            onClick={onAddKos}
-            aria-label="Tambah kos"
-          >
-            +
-          </button>
-        </div>
+        <button
+          type="button"
+          className="icon-circle-btn"
+          onClick={onAddKos}
+          aria-label="Tambah kos"
+        >
+          +
+        </button>
       </header>
 
       <div className="app-body">
@@ -285,7 +289,7 @@ export function OwnerKosListPage({
   );
 }
 
-export function OwnerKosFormPage({ kos, isNew, onBack, onSave }) {
+export function OwnerKosFormPage({ kos, isNew, onBack, onSave, onDelete }) {
   const [name, setName] = useState(kos?.name || '');
   const [priceValue, setPriceValue] = useState(kos?.priceValue || 'Rp 1.500.000 / bulan');
   const [description, setDescription] = useState(
@@ -293,10 +297,12 @@ export function OwnerKosFormPage({ kos, isNew, onBack, onSave }) {
       'Kos nyaman dekat kampus, fasilitas lengkap, lingkungan aman, dan cocok untuk mahasiswa.'
   );
   const [status, setStatus] = useState(kos?.status || 'Tersedia');
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   const handleSubmit = (e) => {
     e.preventDefault();
     onSave({
+      ...(kos || {}),
       id: kos?.id || `kos-${Date.now()}`,
       name: name.trim() || 'Kos Melati Putri',
       address: kos?.address || 'Jl. Kampus No. 12, Purwokerto',
@@ -426,8 +432,50 @@ export function OwnerKosFormPage({ kos, isNew, onBack, onSave }) {
           <button type="submit" className="login-primary-btn">
             Simpan Perubahan
           </button>
+
+          {!isNew && onDelete && (
+            <button
+              type="button"
+              className="logout-btn"
+              style={{ marginTop: 4 }}
+              onClick={() => setConfirmDelete(true)}
+            >
+              Hapus Kos
+            </button>
+          )}
         </div>
       </form>
+
+      {confirmDelete && (
+        <div className="confirm-modal-backdrop" role="dialog" aria-modal="true">
+          <div className="confirm-modal-card">
+            <h3 className="confirm-modal-title">Hapus Data Kos?</h3>
+            <p className="confirm-modal-desc">
+              Apakah Anda yakin ingin menghapus <strong>{name || kos?.name}</strong> dari
+              daftar properti Anda?
+            </p>
+            <div className="dual-btn-row" style={{ width: '100%' }}>
+              <button
+                type="button"
+                className="btn-outline-pill"
+                onClick={() => setConfirmDelete(false)}
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                className="confirm-delete-btn"
+                onClick={() => {
+                  setConfirmDelete(false);
+                  onDelete(kos.id);
+                }}
+              >
+                Hapus
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -904,6 +952,419 @@ export function OwnerProfilePage({
       </div>
 
       <OwnerBottomNav activeTab="owner-profile" onNavigate={onNavigate} />
+    </div>
+  );
+}
+
+export function OwnerAvailableRoomsPage({ ownerKosList, onBack, onManageKos }) {
+  // Order: Tersedia properties first, Penuh last (matching design)
+  const ordered = [...ownerKosList].sort((a, b) =>
+    a.status === 'Penuh' && b.status !== 'Penuh' ? 1 : a.status !== 'Penuh' && b.status === 'Penuh' ? -1 : 0
+  );
+
+  return (
+    <div className="app-page no-nav">
+      <header className="top-app-bar">
+        <div className="top-bar-left">
+          <button
+            type="button"
+            className="icon-circle-btn"
+            onClick={onBack}
+            aria-label="Kembali"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+              <path
+                d="M15 18L9 12L15 6"
+                stroke="#2F6EB5"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </button>
+          <div>
+            <div className="top-bar-title">Kamar Tersedia</div>
+            <div className="top-bar-subtitle">12 kamar kosong siap huni</div>
+          </div>
+        </div>
+      </header>
+
+      <div className="app-body">
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+          }}
+        >
+          <span style={{ fontSize: 16, fontWeight: 700, color: '#191C20' }}>
+            Daftar Properti
+          </span>
+          <span style={{ fontSize: 13, color: '#727782' }}>
+            {ordered.length} properti
+          </span>
+        </div>
+
+        {ordered.map((kos) => {
+          const isFull = kos.status === 'Penuh';
+          const chips = kos.availableRoomChips || [];
+          const badgeText =
+            kos.availableBadge || (isFull ? 'Penuh' : 'Kamar Kosong');
+          const shortAddress = (kos.address || '').split(',')[0];
+
+          return (
+            <section key={kos.id} className="avail-card">
+              <div className="avail-card-head">
+                <div>
+                  <h3 className="avail-card-title">{kos.name}</h3>
+                  <p className="avail-card-sub">
+                    {shortAddress} • {kos.type}
+                  </p>
+                </div>
+                <span className={`avail-badge ${isFull ? 'full' : ''}`}>
+                  {badgeText}
+                </span>
+              </div>
+
+              {isFull ? (
+                <p className="avail-empty-text">
+                  {kos.roomsText || '0 dari 10 kamar kosong'}
+                </p>
+              ) : (
+                <>
+                  <div className="avail-divider" />
+                  <div
+                    className={`avail-rooms-grid ${
+                      chips.length === 3 ? 'cols-3' : 'cols-2'
+                    }`}
+                  >
+                    {chips.map((room) => (
+                      <span key={room} className="avail-room-pill">
+                        {room}
+                      </span>
+                    ))}
+                  </div>
+                  <div className="avail-card-footer">
+                    <span className="avail-price">{kos.priceText}</span>
+                    <button
+                      type="button"
+                      className="avail-manage-btn"
+                      onClick={() => onManageKos(kos)}
+                    >
+                      Kelola Kamar
+                    </button>
+                  </div>
+                </>
+              )}
+            </section>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+export function OwnerRoomAvailabilityPage({ kos, onBack, onUpdateAvailability }) {
+  const totalRooms = kos?.totalRooms || 14;
+  const initialAvailable =
+    kos?.availableRooms !== undefined ? kos.availableRooms : 6;
+
+  const [isAvailable, setIsAvailable] = useState(
+    kos?.status !== 'Penuh' && initialAvailable > 0
+  );
+  const [emptyCount, setEmptyCount] = useState(initialAvailable);
+
+  const handleToggle = () => {
+    setIsAvailable((prev) => {
+      const next = !prev;
+      if (!next) {
+        setEmptyCount(0);
+      } else if (emptyCount === 0) {
+        setEmptyCount(1);
+      }
+      return next;
+    });
+  };
+
+  const handleDecrement = () => {
+    setEmptyCount((prev) => {
+      const next = Math.max(0, prev - 1);
+      if (next === 0) setIsAvailable(false);
+      return next;
+    });
+  };
+
+  const handleIncrement = () => {
+    setEmptyCount((prev) => {
+      const next = Math.min(totalRooms, prev + 1);
+      if (next > 0) setIsAvailable(true);
+      return next;
+    });
+  };
+
+  const progressPct = Math.round((emptyCount / totalRooms) * 100);
+  const nextStatus = isAvailable && emptyCount > 0 ? 'Tersedia' : 'Penuh';
+
+  const handleSubmit = () => {
+    onUpdateAvailability({
+      ...kos,
+      totalRooms,
+      availableRooms: emptyCount,
+      status: nextStatus,
+      roomsText: `${emptyCount} dari ${totalRooms} kamar kosong`,
+      shortRooms: `${emptyCount}/${totalRooms} kosong`,
+      availableBadge: nextStatus === 'Penuh' ? 'Penuh' : `${emptyCount} Kamar Kosong`,
+    });
+  };
+
+  return (
+    <div className="app-page no-nav">
+      <header className="top-app-bar">
+        <div className="top-bar-left">
+          <button
+            type="button"
+            className="icon-circle-btn"
+            onClick={onBack}
+            aria-label="Kembali"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+              <path
+                d="M15 18L9 12L15 6"
+                stroke="#191C20"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </button>
+          <div>
+            <div className="top-bar-title">Ketersediaan Kamar</div>
+            <div className="top-bar-subtitle">Update status kamar</div>
+          </div>
+        </div>
+      </header>
+
+      <div className="app-body">
+        <section className="avail-card">
+          <div className="avail-card-head">
+            <div>
+              <h2 className="avail-card-title">{kos?.name || 'Kos Melati Putri'}</h2>
+              <p className="avail-card-sub">
+                {totalRooms} total kamar • {emptyCount} kosong
+              </p>
+            </div>
+            <span className={`avail-badge ${nextStatus === 'Penuh' ? 'full' : ''}`}>
+              {nextStatus}
+            </span>
+          </div>
+
+          <div className="avail-divider" />
+
+          <div className="avail-toggle-row">
+            <span className="avail-toggle-label">Status kos tersedia</span>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={isAvailable}
+              className={`ios-switch ${isAvailable ? 'on' : ''}`}
+              onClick={handleToggle}
+              aria-label="Status kos tersedia"
+            >
+              <span className="ios-switch-thumb" />
+            </button>
+          </div>
+        </section>
+
+        <h3 style={{ fontSize: 17, fontWeight: 700, color: '#191C20', marginTop: 4 }}>
+          Jumlah Kamar Kosong
+        </h3>
+
+        <section className="avail-card" style={{ padding: '22px 20px' }}>
+          <div className="room-stepper-row">
+            <button
+              type="button"
+              className="room-stepper-btn"
+              onClick={handleDecrement}
+              aria-label="Kurangi kamar kosong"
+            >
+              −
+            </button>
+            <div className="room-stepper-center">
+              <div className="room-stepper-value">{emptyCount}</div>
+              <div className="room-stepper-unit">kamar kosong</div>
+            </div>
+            <button
+              type="button"
+              className="room-stepper-btn"
+              onClick={handleIncrement}
+              aria-label="Tambah kamar kosong"
+            >
+              +
+            </button>
+          </div>
+
+          <div className="room-progress-track">
+            <div
+              className="room-progress-fill"
+              style={{ width: `${progressPct}%` }}
+            />
+          </div>
+        </section>
+
+        <button
+          type="button"
+          className="login-primary-btn"
+          style={{ marginTop: 6 }}
+          onClick={handleSubmit}
+        >
+          Update Ketersediaan
+        </button>
+      </div>
+    </div>
+  );
+}
+
+export function OwnerNotificationsPage({ onBack }) {
+  const [readAll, setReadAll] = useState(false);
+
+  const todayItems = [
+    {
+      title: 'Pengajuan sewa baru',
+      body: 'Dina mengajukan sewa Kamar A-12. Tinjau profil dan detail pengajuannya.',
+      meta: '09.42 • Pemesanan',
+    },
+    {
+      title: 'Pembayaran diterima',
+      body: 'Dina membayar sewa Kamar A-12. Lihat rincian dan bukti pembayarannya.',
+      meta: '09.40 • Pembayaran',
+    },
+  ];
+
+  const yesterdayItems = [
+    {
+      icon: 'Rp',
+      title: 'Menunggu pembayaran',
+      body: 'Dina belum membayar sewa Kamar A-12. Kirim pengingat sebelum jatuh tempo.',
+      meta: '16.32 • Pembayaran',
+    },
+    {
+      icon: '✓',
+      title: 'Pengajuan disetujui',
+      body: 'Anda menyetujui pengajuan sewa Dina untuk Kamar A-12. Menunggu pembayaran.',
+      meta: '16.30 • Pemesanan',
+    },
+  ];
+
+  return (
+    <div className="app-page no-nav">
+      <header className="top-app-bar">
+        <div className="top-bar-left">
+          <button
+            type="button"
+            className="icon-circle-btn"
+            onClick={onBack}
+            aria-label="Kembali"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+              <path
+                d="M15 18L9 12L15 6"
+                stroke="#2F6EB5"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </button>
+          <div>
+            <div className="top-bar-title">Notifikasi</div>
+            <div className="top-bar-subtitle">Info terbaru untuk kos Anda</div>
+          </div>
+        </div>
+      </header>
+
+      <div className="app-body">
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <span style={{ fontSize: 14, fontWeight: 700, color: '#191C20' }}>Hari ini</span>
+          <button
+            type="button"
+            style={{ color: '#2F6EB5', fontSize: 12.5, fontWeight: 600 }}
+            onClick={() => setReadAll(true)}
+          >
+            Tandai semua dibaca
+          </button>
+        </div>
+
+        {todayItems.map((item) => (
+          <div
+            key={item.title}
+            className="compare-mini-card"
+            style={{
+              background: readAll ? '#ffffff' : '#f1f6fd',
+              alignItems: 'flex-start',
+            }}
+          >
+            <div
+              className="avatar-circle"
+              style={{ background: '#e6f7ee', color: '#1ea866' }}
+            >
+              ✓
+            </div>
+            <div style={{ flex: 1 }}>
+              <div style={{ fontSize: 14, fontWeight: 700, color: '#191C20' }}>
+                {item.title}
+              </div>
+              <div style={{ fontSize: 12.5, color: '#424751', margin: '3px 0' }}>
+                {item.body}
+              </div>
+              <div style={{ fontSize: 11, color: '#727782' }}>{item.meta}</div>
+            </div>
+            {!readAll && (
+              <span
+                style={{
+                  width: 8,
+                  height: 8,
+                  borderRadius: 999,
+                  background: '#2F6EB5',
+                  marginTop: 6,
+                  flexShrink: 0,
+                }}
+              />
+            )}
+          </div>
+        ))}
+
+        <div style={{ fontSize: 14, fontWeight: 700, color: '#191C20', marginTop: 6 }}>
+          Kemarin
+        </div>
+
+        {yesterdayItems.map((item) => (
+          <div
+            key={item.title}
+            className="compare-mini-card"
+            style={{ alignItems: 'flex-start' }}
+          >
+            <div
+              className="avatar-circle"
+              style={{ background: '#eaf1fb', color: '#2F6EB5', fontSize: item.icon === 'Rp' ? 13 : 15 }}
+            >
+              {item.icon}
+            </div>
+            <div style={{ flex: 1 }}>
+              <div style={{ fontSize: 14, fontWeight: 700, color: '#191C20' }}>
+                {item.title}
+              </div>
+              <div style={{ fontSize: 12.5, color: '#424751', margin: '3px 0' }}>
+                {item.body}
+              </div>
+              <div style={{ fontSize: 11, color: '#727782' }}>{item.meta}</div>
+            </div>
+          </div>
+        ))}
+
+        <p style={{ textAlign: 'center', fontSize: 12, color: '#727782', marginTop: 8 }}>
+          Semua kabar kos Anda ada di sini
+        </p>
+      </div>
     </div>
   );
 }
