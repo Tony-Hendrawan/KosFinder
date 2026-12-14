@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import SeekerBottomNav from './SeekerBottomNav';
 
-export function KosCard({ kos, onToggleFavorite, onOpenDetail }) {
+export function KosCard({ kos, onToggleFavorite, onOpenDetail, compareBadge }) {
   return (
     <article className="kos-card">
       <div className="kos-card-thumb" style={{ background: kos.imageBg }}>
@@ -26,7 +26,7 @@ export function KosCard({ kos, onToggleFavorite, onOpenDetail }) {
         <span
           className={`kos-status-pill ${kos.status === 'Terbatas' ? 'warn' : ''}`}
         >
-          {kos.status}
+          {compareBadge || kos.status}
         </span>
 
         <button

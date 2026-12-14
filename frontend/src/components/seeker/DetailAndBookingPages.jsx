@@ -20,11 +20,16 @@ function BookingStepper({ step }) {
 
 export function DetailKosPage({
   kos,
+  isCompareMode = false,
+  compareSelection = [],
   onBack,
   onToggleFavorite,
+  onCompareKos,
   onChat,
   onStartBooking,
 }) {
+  const isAlreadySelected =
+    isCompareMode && compareSelection.some((item) => item.id === kos.id);
   return (
     <div className="app-page no-nav" style={{ paddingBottom: 92 }}>
       <header className="top-app-bar">
@@ -144,14 +149,27 @@ export function DetailKosPage({
         >
           Chat
         </button>
-        <button
-          type="button"
-          className="btn-primary-pill"
-          style={{ flex: 2 }}
-          onClick={onStartBooking}
-        >
-          Booking Sekarang
-        </button>
+        {isCompareMode ? (
+          <button
+            type="button"
+            className="btn-primary-pill"
+            style={{ flex: 2 }}
+            onClick={() => (isAlreadySelected ? onBack() : onCompareKos(kos))}
+          >
+            {isAlreadySelected
+              ? 'Sudah Dipilih (Pilih Kos ke-2)'
+              : 'Bandingkan Kos'}
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="btn-primary-pill"
+            style={{ flex: 2 }}
+            onClick={onStartBooking}
+          >
+            Booking Sekarang
+          </button>
+        )}
       </div>
     </div>
   );
@@ -168,7 +186,9 @@ export function BookingFlowPage({
   const [paymentType, setPaymentType] = useState('dp');
   const [method, setMethod] = useState('Virtual Account BCA');
 
-  const paidAmount = paymentType === 'dp' ? 'Rp 500.000' : 'Rp 1.525.000';
+  const fullPrice = (kos.price || 1500000) + 25000;
+  const fullPriceText = `Rp ${fullPrice.toLocaleString('id-ID')}`;
+  const paidAmount = paymentType === 'dp' ? 'Rp 500.000' : fullPriceText;
 
   return (
     <div className="app-page no-nav">
@@ -300,7 +320,7 @@ export function BookingFlowPage({
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                 <span style={{ color: '#424751', fontSize: 13 }}>Pembayaran Penuh</span>
-                <span style={{ fontWeight: 700, fontSize: 13 }}>Rp 1.525.000</span>
+                <span style={{ fontWeight: 700, fontSize: 13 }}>{fullPriceText}</span>
               </div>
             </div>
 

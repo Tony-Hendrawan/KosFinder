@@ -47,6 +47,9 @@ export default function App() {
   const [activeScreen, setActiveScreen] = useState('loading');
   const [kosList, setKosList] = useState(KOS_LIST);
   const [selectedKos, setSelectedKos] = useState(KOS_LIST[2]);
+  const [isCompareMode, setIsCompareMode] = useState(false);
+  const [compareSelection, setCompareSelection] = useState([]);
+  const [searchFilters, setSearchFilters] = useState(null);
   const [activeChat, setActiveChat] = useState({
     name: 'Ibu Ratna',
     kosName: 'Kos Melati Putri',
@@ -84,6 +87,22 @@ export default function App() {
     }
   };
 
+  const startCompareFlow = () => {
+    setIsCompareMode(true);
+    setCompareSelection([]);
+    setSearchFilters(null);
+    navigateTo('seeker-filter');
+  };
+
+  const handleSeekerNavigate = (screen) => {
+    if (screen === 'seeker-compare') {
+      startCompareFlow();
+      return;
+    }
+    setIsCompareMode(false);
+    navigateTo(screen);
+  };
+
   const handleOnboardingNext = (currentStep) => {
     if (currentStep === 0) navigateTo('entrance-2');
     else if (currentStep === 1) navigateTo('entrance-3');
@@ -102,6 +121,21 @@ export default function App() {
   const openKosDetail = (kos) => {
     setSelectedKos(kos);
     navigateTo('seeker-detail');
+  };
+
+  const handleCompareKos = (kos) => {
+    if (compareSelection.length === 0) {
+      setCompareSelection([kos]);
+      navigateTo('seeker-search');
+      return;
+    }
+    if (compareSelection[0]?.id === kos.id) {
+      navigateTo('seeker-search');
+      return;
+    }
+    setCompareSelection([compareSelection[0], kos]);
+    setIsCompareMode(false);
+    navigateTo('seeker-compare');
   };
 
   const handleSelectRole = async (role, targetScreen) => {
@@ -257,34 +291,60 @@ export default function App() {
             kosList={kosList}
             onToggleFavorite={toggleFavorite}
             onOpenDetail={openKosDetail}
-            onOpenSearch={() => navigateTo('seeker-search')}
+            onOpenSearch={() => {
+              setIsCompareMode(false);
+              navigateTo('seeker-search');
+            }}
             onOpenNotifications={() => navigateTo('seeker-notifications')}
-            onNavigate={navigateTo}
+            onNavigate={handleSeekerNavigate}
           />
         )}
         {activeScreen === 'seeker-search' && (
           <SearchPage
             kosList={kosList}
-            onBack={() => navigateTo('seeker-home')}
+            isCompareMode={isCompareMode}
+            compareSelection={compareSelection}
+            searchFilters={searchFilters}
+            onResetFilters={() => setSearchFilters(null)}
+            onBack={() =>
+              isCompareMode ? navigateTo('seeker-filter') : navigateTo('seeker-home')
+            }
             onOpenFilter={() => navigateTo('seeker-filter')}
             onOpenNotifications={() => navigateTo('seeker-notifications')}
             onToggleFavorite={toggleFavorite}
             onOpenDetail={openKosDetail}
-            onNavigate={navigateTo}
+            onNavigate={handleSeekerNavigate}
           />
         )}
         {activeScreen === 'seeker-filter' && (
           <FilterPage
-            onBack={() => navigateTo('seeker-search')}
-            onApply={() => navigateTo('seeker-search')}
+            isCompareMode={isCompareMode}
+            initialFilters={searchFilters}
+            onBack={() => {
+              if (isCompareMode) {
+                setIsCompareMode(false);
+                navigateTo('seeker-home');
+              } else {
+                navigateTo('seeker-search');
+              }
+            }}
+            onApply={(filters) => {
+              setSearchFilters(filters);
+              navigateTo('seeker-search');
+            }}
           />
         )}
         {activeScreen === 'seeker-compare' && (
           <CompareKosPage
             kosList={kosList}
-            onBack={() => navigateTo('seeker-home')}
-            onOpenDetail={openKosDetail}
-            onNavigate={navigateTo}
+            compareSelection={compareSelection}
+            onBack={startCompareFlow}
+            onRestartCompare={startCompareFlow}
+            onSelectForBooking={(kos) => {
+              setSelectedKos(kos);
+              navigateTo('seeker-booking');
+            }}
+            onNavigate={handleSeekerNavigate}
           />
         )}
         {activeScreen === 'seeker-favorite' && (
@@ -293,7 +353,7 @@ export default function App() {
             onBack={() => navigateTo('seeker-home')}
             onToggleFavorite={toggleFavorite}
             onOpenDetail={openKosDetail}
-            onNavigate={navigateTo}
+            onNavigate={handleSeekerNavigate}
           />
         )}
         {activeScreen === 'seeker-messages' && (
@@ -306,7 +366,7 @@ export default function App() {
               });
               navigateTo('chat-room');
             }}
-            onNavigate={navigateTo}
+            onNavigate={handleSeekerNavigate}
           />
         )}
         {activeScreen === 'chat-room' && (
@@ -320,7 +380,7 @@ export default function App() {
         {activeScreen === 'seeker-profile' && (
           <SeekerProfilePage
             favoriteCount={kosList.filter((k) => k.isFavorite).length}
-            onNavigate={navigateTo}
+            onNavigate={handleSeekerNavigate}
             onOpenActivity={() => navigateTo('seeker-activity')}
             onOpenNotifications={() => navigateTo('seeker-notifications')}
             onLogout={handleLogout}
@@ -335,8 +395,13 @@ export default function App() {
         {activeScreen === 'seeker-detail' && (
           <DetailKosPage
             kos={selectedKos}
-            onBack={() => navigateTo('seeker-home')}
+            isCompareMode={isCompareMode}
+            compareSelection={compareSelection}
+            onBack={() =>
+              isCompareMode ? navigateTo('seeker-search') : navigateTo('seeker-home')
+            }
             onToggleFavorite={toggleFavorite}
+            onCompareKos={handleCompareKos}
             onChat={() => {
               setActiveChat({
                 name: 'Ibu Ratna',
@@ -351,7 +416,11 @@ export default function App() {
         {activeScreen === 'seeker-booking' && (
           <BookingFlowPage
             kos={selectedKos}
-            onBack={() => navigateTo('seeker-detail')}
+            onBack={() =>
+              compareSelection.length === 2
+                ? navigateTo('seeker-compare')
+                : navigateTo('seeker-detail')
+            }
             onChatOwner={() => {
               setActiveChat({
                 name: 'Ibu Ratna',

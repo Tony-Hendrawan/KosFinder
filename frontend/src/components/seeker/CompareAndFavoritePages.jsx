@@ -2,9 +2,34 @@ import React, { useState } from 'react';
 import SeekerBottomNav from './SeekerBottomNav';
 import { KosCard } from './SeekerHomePage';
 
-export function CompareKosPage({ kosList, onBack, onOpenDetail, onNavigate }) {
-  const kosA = kosList[2] || kosList[0];
-  const kosB = kosList[3] || kosList[1];
+export function CompareKosPage({
+  kosList,
+  compareSelection = [],
+  onBack,
+  onRestartCompare,
+  onSelectForBooking,
+  onNavigate,
+}) {
+  const kosA = compareSelection[0] || kosList[2] || kosList[0];
+  const kosB = compareSelection[1] || kosList[3] || kosList[1];
+
+  const renderStatusBadge = (status) => {
+    const isAvailable = status === 'Tersedia';
+    return (
+      <span
+        style={{
+          background: isAvailable ? '#e6f7ee' : '#fef3c7',
+          color: isAvailable ? '#1c8554' : '#b45309',
+          padding: '4px 10px',
+          borderRadius: 999,
+          fontSize: 11,
+          fontWeight: 600,
+        }}
+      >
+        {status}
+      </span>
+    );
+  };
 
   return (
     <div className="app-page">
@@ -34,8 +59,8 @@ export function CompareKosPage({ kosList, onBack, onOpenDetail, onNavigate }) {
         <button
           type="button"
           className="icon-circle-btn"
-          onClick={() => onNavigate('seeker-home')}
-          aria-label="Tambah kos untuk dibandingkan"
+          onClick={onRestartCompare}
+          aria-label="Pilih ulang kos untuk dibandingkan"
         >
           +
         </button>
@@ -75,54 +100,28 @@ export function CompareKosPage({ kosList, onBack, onOpenDetail, onNavigate }) {
           </div>
           <div className="compare-row">
             <div className="compare-cell" style={{ color: '#727782' }}>Harga</div>
-            <div className="compare-cell">Rp 1.500.000</div>
-            <div className="compare-cell">Rp 950.000</div>
+            <div className="compare-cell">Rp {kosA.price.toLocaleString('id-ID')}</div>
+            <div className="compare-cell">Rp {kosB.price.toLocaleString('id-ID')}</div>
           </div>
           <div className="compare-row">
             <div className="compare-cell" style={{ color: '#727782' }}>Fasilitas</div>
-            <div className="compare-cell">WiFi, AC, KM dalam</div>
-            <div className="compare-cell">WiFi, parkir</div>
+            <div className="compare-cell">{kosA.facilities.join(', ')}</div>
+            <div className="compare-cell">{kosB.facilities.join(', ')}</div>
           </div>
           <div className="compare-row">
             <div className="compare-cell" style={{ color: '#727782' }}>Lokasi</div>
-            <div className="compare-cell">1.2 km kampus</div>
-            <div className="compare-cell">2.1 km kampus</div>
+            <div className="compare-cell">{kosA.distanceKm} km kampus</div>
+            <div className="compare-cell">{kosB.distanceKm} km kampus</div>
           </div>
           <div className="compare-row">
             <div className="compare-cell" style={{ color: '#727782' }}>Status</div>
-            <div className="compare-cell">
-              <span
-                style={{
-                  background: '#e6f7ee',
-                  color: '#1c8554',
-                  padding: '4px 10px',
-                  borderRadius: 999,
-                  fontSize: 11,
-                  fontWeight: 600,
-                }}
-              >
-                Tersedia
-              </span>
-            </div>
-            <div className="compare-cell">
-              <span
-                style={{
-                  background: '#fef3c7',
-                  color: '#b45309',
-                  padding: '4px 10px',
-                  borderRadius: 999,
-                  fontSize: 11,
-                  fontWeight: 600,
-                }}
-              >
-                Terbatas
-              </span>
-            </div>
+            <div className="compare-cell">{renderStatusBadge(kosA.status)}</div>
+            <div className="compare-cell">{renderStatusBadge(kosB.status)}</div>
           </div>
           <div className="compare-row">
             <div className="compare-cell" style={{ color: '#727782' }}>Rating</div>
-            <div className="compare-cell">4.8/5</div>
-            <div className="compare-cell">4.5/5</div>
+            <div className="compare-cell">{kosA.rating}</div>
+            <div className="compare-cell">{kosB.rating}</div>
           </div>
         </div>
 
@@ -130,21 +129,21 @@ export function CompareKosPage({ kosList, onBack, onOpenDetail, onNavigate }) {
           <button
             type="button"
             className="btn-outline-pill"
-            onClick={() => onNavigate('seeker-home')}
+            onClick={onRestartCompare}
           >
-            Tambah Kos
+            Ulangi
           </button>
           <button
             type="button"
             className="btn-primary-pill"
-            onClick={() => onOpenDetail(kosA)}
+            onClick={() => onSelectForBooking(kosA)}
           >
             Pilih Kos A
           </button>
           <button
             type="button"
             className="btn-primary-pill"
-            onClick={() => onOpenDetail(kosB)}
+            onClick={() => onSelectForBooking(kosB)}
           >
             Pilih Kos B
           </button>
